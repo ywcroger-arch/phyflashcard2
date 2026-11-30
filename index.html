@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
@@ -35,7 +35,7 @@
   </script>
 
   <!-- 載入外部題目資料 -->
-  <script src="cards.js" onerror="window.CARDS_LOAD_ERROR = '找不到 cards.js 檔案，請確認檔名與路徑是否與 index3.html 置於同一資料夾。';"></script>
+  <script src="cards.js" onerror="window.CARDS_LOAD_ERROR = '找不到 cards.js 檔案，請確認檔名與路徑是否與 index.html 置於同一資料夾。';"></script>
 </head>
 <body class="bg-slate-100 min-h-screen flex flex-col items-center p-4 tex2jax_process">
 
@@ -48,7 +48,7 @@
 
     <div class="flex flex-wrap justify-between items-center gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
       <div class="flex items-center gap-2 flex-wrap">
-        <!-- 課題篩選 (已對齊 JSON 中的標準繁體中文分類) -->
+        <!-- 課題篩選 -->
         <select id="topicFilter" class="bg-slate-50 border rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
           <option value="ALL">全部課題 (All Topics)</option>
           <option value="力和運動">力和運動 Force & Motion</option>
@@ -101,7 +101,7 @@
     </div>
   </header>
 
-  <!-- 晉級炫彩通告欄 (Level Up Alert Box) -->
+  <!-- 晉級通告欄 (Level Up Alert Box) -->
   <div id="levelUpBanner" class="hidden w-full max-w-2xl bg-gradient-to-r from-amber-500 via-red-500 to-yellow-500 text-white px-5 py-4 rounded-2xl mb-4 shadow-lg flex items-center justify-between animate-bounce">
     <div class="flex items-center gap-3">
       <span class="text-3xl">🎉</span>
@@ -146,16 +146,15 @@
 
       <!-- 題目附圖容器 -->
       <div id="imgContainer" class="flex flex-col items-center justify-center my-3 hidden">
-        <!-- 主圖片 -->
         <img id="questionImg" src="" alt="題目圖示" class="max-h-60 max-w-full object-contain rounded-xl border border-slate-200 shadow-sm bg-white p-1">
         
-        <!-- 當找不到圖片時的友善路徑提示框（點擊可查看或除錯） -->
+        <!-- 找不到圖片時的路徑提示框 -->
         <div id="imgErrorHint" class="hidden mt-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-xs w-full max-w-md text-left">
           <p class="font-bold flex items-center gap-1">⚠️ 題目附圖未載入成功</p>
           <p class="mt-1 text-slate-600">系統嘗試過以下路徑，但未能在本地找到檔案：</p>
           <code id="imgTriedPath" class="block bg-amber-100/70 p-1.5 rounded mt-1 text-slate-800 font-mono text-[11px] break-all"></code>
           <p class="mt-1.5 text-[11px] text-slate-500">
-            💡 <strong>解決方法：</strong>請確認 <code>index3.html</code> 同層目錄下是否有 <code>images</code> 資料夾，且圖片檔名包含正確的空格與副檔名。
+            💡 <strong>解決方法：</strong>請確認 <code>index.html</code> 同層目錄下是否有 <code>images</code> 資料夾，且圖片檔名包含正確的空格與副檔名。
           </p>
         </div>
       </div>
@@ -265,12 +264,29 @@
       document.getElementById('progressIndicator').textContent = `已精通: ${masteredInTopic} / ${totalInTopic} 題`;
     }
 
+    // 🌟 相容性核心修復函數：自動轉譯 optionsA~D 與修正 distractorAnalysi
     function initFlashcards(data) {
       if (!data || !Array.isArray(data)) {
         showError("載入的資料格式不正確。");
         return;
       }
-      originalCards = data.flat(Infinity);
+      
+      // 自動扁平化並轉換欄位結構以確保完全相容
+      originalCards = data.flat(Infinity).map(c => {
+        // 1. 自動修正 distractorAnalysis 拼寫錯誤
+        if (c.distractorAnalysi && !c.distractorAnalysis) {
+          c.distractorAnalysis = c.distractorAnalysi;
+        }
+        // 2. 自動將獨立的 optionsA~D 轉換為 options 物件
+        if (!c.options) {
+          c.options = {};
+          if (c.optionsA) c.options["A"] = c.optionsA;
+          if (c.optionsB) c.options["B"] = c.optionsB;
+          if (c.optionsC) c.options["C"] = c.optionsC;
+          if (c.optionsD) c.options["D"] = c.optionsD;
+        }
+        return c;
+      });
 
       loadProgress();
       applyFilters();
@@ -311,7 +327,7 @@
       renderCard();
     }
 
-    // 升級/晉級檢測
+    // 晉級檢測
     function checkAndLevelUp() {
       const totalL = originalCards.filter(c => c.difficulty === 'L').length;
       const masteredL = originalCards.filter(c => c.difficulty === 'L' && masteredCardIds.has(c.id)).length;
@@ -324,24 +340,19 @@
 
       const currentDiffFilter = document.getElementById('difficultyFilter').value;
 
-      // 🟢 基礎 L 通關 -> 升級到 M
       if (currentDiffFilter === 'L' && totalL > 0 && masteredL === totalL) {
         setTimeout(() => {
           showLevelUpBanner("🎉 完美解鎖！您已精通所有【🟢 基礎 (L)】題目！系統已為您自動解鎖並升級至【🟡 中等難度 (M)】！");
           document.getElementById('difficultyFilter').value = 'M';
           applyFilters();
         }, 800);
-      } 
-      // 🟡 中等 M 通關 -> 升級到 H
-      else if (currentDiffFilter === 'M' && totalM > 0 && masteredM === totalM) {
+      } else if (currentDiffFilter === 'M' && totalM > 0 && masteredM === totalM) {
         setTimeout(() => {
           showLevelUpBanner("🔥 太強了！您已精通所有【🟡 中等難度 (M)】題目！系統已為您自動晉升至最頂尖的【🔴 衝五必學 (H)】！");
           document.getElementById('difficultyFilter').value = 'H';
           applyFilters();
         }, 800);
-      } 
-      // 🔴 衝五 H 通關 -> 終極大滿貫慶祝
-      else if (currentDiffFilter === 'H' && totalH > 0 && masteredH === totalH) {
+      } else if (currentDiffFilter === 'H' && totalH > 0 && masteredH === totalH) {
         setTimeout(() => {
           showLevelUpBanner("🏆 終極大滿貫！您已完美精通所有【🔴 衝五必學 (H)】題目！您已具備 DSE Physics 5** 的王者實力！");
         }, 800);
@@ -368,7 +379,6 @@
     function findNextUnansweredIndex(startIndex, direction = 1) {
       if (cards.length === 0) return 0;
 
-      // 第一階段：優先尋找尚未嘗試過的題目
       const unattempted = cards.filter(card => !attemptedCardIds.has(card.id));
       if (unattempted.length > 0) {
         const unattemptedIds = new Set(unattempted.map(c => c.id));
@@ -385,7 +395,6 @@
         return startIndex;
       }
 
-      // 第二階段：全部嘗試過後，啟用錯題重溫池
       const unmastered = cards.filter(card => !masteredCardIds.has(card.id));
       if (unmastered.length === 0) {
         return startIndex % cards.length;
@@ -408,14 +417,13 @@
       return startIndex;
     }
 
-    // 🎯 核心強固功能：智慧圖片載入與多重候選路徑探測 (Smart Image Resolver)
+    // 智慧圖片載入與多重候選路徑探測
     function loadQuestionImage(imageField, cardId) {
       const container = document.getElementById('imgContainer');
       const img = document.getElementById('questionImg');
       const errBox = document.getElementById('imgErrorHint');
       const triedCode = document.getElementById('imgTriedPath');
 
-      // 若本題完全無圖，直接隱藏容器
       if (!imageField || imageField.trim() === '') {
         container.classList.add('hidden');
         img.src = '';
@@ -428,20 +436,14 @@
       img.classList.remove('hidden');
 
       const rawPath = imageField.trim();
-      
-      // 生成自動容錯候選路徑表：
-      // 1. 原路徑 (例如 "images/HKDSE 2022 MCQ 9.webp")
-      // 2. URL 編碼空格版 (例如 "images/HKDSE%202022%20MCQ%209.webp")
-      // 3. 常見替代副檔名 (.png, .jpg)
       const candidateUrls = [
         rawPath,
         encodeURI(rawPath),
         rawPath.replace(/\.webp$/i, '.png'),
         rawPath.replace(/\.webp$/i, '.jpg'),
-        rawPath.replace(/^images\//, '') // 若直接放在同一目錄下的後備
+        rawPath.replace(/^images\//, '')
       ];
       
-      // 去重
       const uniqueCandidates = [...new Set(candidateUrls)];
       let attemptIndex = 0;
 
@@ -451,19 +453,16 @@
           attemptIndex++;
           
           img.onload = function() {
-            // 成功載入！隱藏錯誤提示
             errBox.classList.add('hidden');
             img.classList.remove('hidden');
           };
 
           img.onerror = function() {
-            // 失敗則嘗試下一個候選路徑
             tryNextImage();
           };
 
           img.src = currentUrl;
         } else {
-          // 所有路徑皆無法載入 -> 顯示視覺化提示，方便直接知道是哪個路徑找不到
           img.classList.add('hidden');
           triedCode.textContent = uniqueCandidates.join(' | ');
           errBox.classList.remove('hidden');
@@ -496,7 +495,6 @@
 
       tickCooldowns(c.id);
 
-      // 強制重設狀態
       isFlipped = false;
       answered = false;
       document.getElementById('back').classList.add('hidden');
@@ -505,7 +503,7 @@
       const topicLabel = c.subtopic ? `${c.topic} (${c.subtopic})` : (c.topic || '物理綜合');
       document.getElementById('cardTag').textContent = `${c.id || 'N/A'} • ${topicLabel}`;
 
-      // 渲染難度標記
+      // 難度標記
       const diffBadge = document.getElementById('diffBadge');
       diffBadge.classList.remove('hidden');
       if (c.difficulty === 'L') {
@@ -522,7 +520,7 @@
         diffBadge.textContent = c.difficulty || "N/A";
       }
 
-      // 渲染題型標記
+      // 題型標記
       const qtypeBadge = document.getElementById('qtypeBadge');
       qtypeBadge.classList.remove('hidden');
       if (c.qtype === 'C') {
@@ -541,10 +539,9 @@
 
       document.getElementById('questionText').textContent = c.question || '無題目內容';
 
-      // 呼叫智慧圖片載入解析器
       loadQuestionImage(c.image, c.id);
 
-      // 渲染選項
+      // 選項渲染
       const optDiv = document.getElementById('optionsList');
       optDiv.innerHTML = '';
       if (c.options && typeof c.options === 'object') {
@@ -593,7 +590,6 @@
               badge.classList.remove('hidden');
             }
 
-            // 選項著色反饋
             const allOptions = optDiv.querySelectorAll('.option-item');
             allOptions.forEach(opt => {
               const k = opt.dataset.key;
@@ -901,4 +897,3 @@
   </script>
 </body>
 </html>
-```
